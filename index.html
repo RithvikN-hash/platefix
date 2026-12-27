@@ -140,7 +140,7 @@ function checked(r){
   gap:GROUPS.includes(r.gap)?r.gap:'none',good:cut(r.good,200),fix:cut(r.fix,200),why:cut(r.why,240),cost:rupees(r.cost)};
 }
 async function askAI(mode,extra,signal){
- const s=state.setup,w=weekStats(state.log,Date.now()),data={...extra,room:state.room.trim()||'not given',week:{meals:w.meals.length,mealsMissing:w.missing,timesEaten:w.count,recentFixes:w.meals.slice(0,3).map(m=>m.fix)},time:new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}),budget:`up to ₹${s.budget}`,diet:s.diet==='egg'?'vegetarian plus eggs':s.diet==='nonveg'?'eats everything':s.diet,cooking:s.kitchen,avoid:s.avoid||'nothing'};
+ const s=state.setup,w=weekStats(state.log,Date.now()),data={...extra,room:state.room.trim()||'not given',week:{meals:w.meals.length,mealsMissing:w.missing,timesEaten:w.count,recentFixes:w.meals.slice(0,3).map(m=>m.fix)},time:new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}),budget:`up to ₹${s.budget}`,diet:s.diet==='egg'?'vegetarian plus eggs':s.diet==='nonveg'?'eats everything':s.diet==='veg'?'vegetarian, no eggs':s.diet,cooking:s.kitchen,avoid:s.avoid||'nothing'};
  const r=await fetch('/api/ask',{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({mode,data})});
  if(!r.ok)throw{code:r.status===429?'rate_limited':'unavailable'};
  return r.json();
