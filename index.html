@@ -55,7 +55,7 @@ ul li span{overflow-wrap:anywhere}li button{flex:none}
 <div class="top">
 <form id="room-form">
 <h2>What's in your room?</h2>
-<p class="lead">List the food you have. Get one thing to make before you eat. Meal tips use this list too.</p>
+<p class="lead">List the food you have. Get one thing to make using only that food. Meal tips use this list too.</p>
 <div class="field"><label for="room">Food I have<textarea id="room" maxlength="300" required placeholder="Maggi, 2 eggs, onion, banana"></textarea></label><button type="button" class="mic" data-for="room" aria-pressed="false" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span>Speak</span></button><p class="small keys">To speak, tap the mic on your phone's keyboard.</p><p class="small">Allergic to something? Say so here, such as "I'm allergic to peanuts", and tips will leave it out.</p></div>
 <button class="go">What should I make?</button>
 <button type="button" class="now" hidden>Taking a while? Use a basic idea</button>
@@ -118,7 +118,7 @@ function basicIdea(room,s){
  if(!picks.length)return{kind:'unclear',message:'I could not spot a food I know that fits your setup. Try simple names, such as "bread, eggs, banana".'};
  const lack=GROUPS.filter(g=>!picks.some(p=>FOODS[g].includes(p)));
  return{kind:'idea',name:`Have ${picks.join(' + ')} together`,steps:['Use only what you can cook safely with your setup.',...(s.avoid.trim()?['Check each item against your foods to avoid.']:[])],
-  why:lack.length?`This still lacks ${lack.join(' and ')}.`:'Together they cover energy, protein and fibre.',buy:'',cost:null};
+  why:lack.length?`This still lacks ${lack.join(' and ')}.`:'Together they cover energy, protein and fibre.'};
 }
 function basicTip(text,s,room='',missing={}){
  if(CARE.test(text))return{kind:'care',message:CARE_TEXT};
@@ -140,7 +140,7 @@ function checkedIdea(r){
  if(!r||!['idea','unclear','care'].includes(r.kind))throw Error('bad answer');
  if(r.kind!=='idea')return{kind:r.kind,message:cut(r.message||(r.kind==='care'?CARE_TEXT:'List a few foods, such as "bread, eggs, banana".'),400)};
  if(!r.name||!Array.isArray(r.steps)||!r.steps.length)throw Error('bad answer');
- return{kind:'idea',name:cut(r.name,80),steps:r.steps.slice(0,4).map(x=>cut(x,140)),why:cut(r.why,240),buy:cut(r.buy,100),cost:rupees(r.cost)};
+ return{kind:'idea',name:cut(r.name,80),steps:r.steps.slice(0,4).map(x=>cut(x,140)),why:cut(r.why,240)};
 }
 function checked(r){
  if(!r||!['meal','unclear','care'].includes(r.kind))throw Error('bad answer');
@@ -170,7 +170,7 @@ function plate(r){
 }
 const note=r=>`<h3>${r.kind==='care'?'Please look after yourself':'Tell me a bit more'}</h3><p>${esc(r.message)}</p>`;
 function showIdea(r,tag){
- $('idea').innerHTML=r.kind==='idea'?`<p class="small"><b>${esc(tag)}</b></p><p class="fix">${esc(r.name)}</p><ol>${r.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p>${esc(r.why)}</p>${r.buy?`<p><b>Worth buying:</b> ${esc(r.buy)}${r.cost?`, roughly ₹${r.cost}`:''}</p>`:''}`:note(r);
+ $('idea').innerHTML=r.kind==='idea'?`<p class="small"><b>${esc(tag)}</b></p><p class="fix">${esc(r.name)}</p><ol>${r.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p>${esc(r.why)}</p>`:note(r);
 }
 function show(r,text,tag){
  $('result').innerHTML=r.kind==='meal'?`${plate(r)}<p class="small"><b>${esc(tag)}</b> · ${esc(text)}</p><p class="fix">${esc(r.fix)}</p><p>${esc(r.why)}${r.cost?` Roughly ₹${r.cost}, prices vary.`:''}</p><p>${esc(r.good)}</p>`:note(r);
@@ -279,7 +279,7 @@ $('sample').onclick=()=>{
  save();week()};
 
 show({kind:'meal',groups:{energy:true,protein:false,fibre:false},gap:'protein',fix:'Add one boiled egg, or a cup of curd.',why:'Maggi fills you up but has little protein, so hunger comes back sooner.',good:'A quick hot meal is still better than skipping dinner.',cost:null},'Maggi and coffee for dinner','Example');
-showIdea({kind:'idea',name:'Egg and onion Maggi',steps:['Boil the Maggi with chopped onion.','Stir in both eggs and cook until set.','Have the banana after.'],why:'The eggs add protein, and the banana adds fibre.',buy:'',cost:null},'Example: Maggi, 2 eggs, onion, banana');
+showIdea({kind:'idea',name:'Egg and onion Maggi',steps:['Boil the Maggi with chopped onion.','Stir in both eggs and cook until set.','Have the banana after.'],why:'The eggs add protein, and the banana adds fibre.'},'Example: Maggi, 2 eggs, onion, banana');
 week();
 }
 </script></body></html>

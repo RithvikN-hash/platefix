@@ -49,7 +49,7 @@ const past=(n)=>Array.from({length:n},(_,i)=>({id:'m'+i,at:Date.now()-1000*(i+1)
  ok('AI gets week and room',sent.mode==='meal'&&data.week.timesEaten.maggi===3&&data.week.mealsMissing.protein===3&&data.room==='2 eggs'&&data.meal==='maggi');
  ok('AI meal shown and escaped',/AI tip/.test(g('result').textContent)&&!g('result').querySelector('img'));
  answer={kind:'idea',name:'Egg <b>x',steps:['One','Two'],why:'w',buy:'curd',cost:20};await send(d,'room-form');
- ok('AI idea shown and escaped',g('idea').querySelectorAll('ol li').length===2&&/Worth buying: curd, roughly ₹20/.test(g('idea').textContent)&&/Egg <b>x/.test(g('idea').textContent));
+ ok('AI idea shown and escaped',g('idea').querySelectorAll('ol li').length===2&&!/curd/.test(g('idea').textContent)&&/Egg <b>x/.test(g('idea').textContent));
  answer={kind:'idea',name:'x'};await send(d,'room-form');ok('bad AI idea falls back',/Basic tip/.test(g('idea').textContent));
  answer=Object.assign(Error(),{status:429});await send(d,'room-form');ok('rate limit message',/limit reached/.test(d.querySelector('#room-form .status').textContent));
 

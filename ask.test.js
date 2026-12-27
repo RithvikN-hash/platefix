@@ -1,6 +1,6 @@
 import {test,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import {POST,unsafe} from './api/ask.js';
+import {POST,unsafe,notInRoom} from './api/ask.js';
 console.error=()=>{};
 let calls,replies;
 const good={candidates:[{content:{parts:[{text:'thinking',thought:true},{text:'{"kind":"meal"}'}]}}]};
@@ -27,3 +27,11 @@ test('an unsafe tip is replaced by the next model, or not sent at all',async()=>
  const tip=fix=>({body:{candidates:[{content:{parts:[{text:JSON.stringify({kind:'meal',fix})}]}}]}}),data={avoid:'peanuts'};
  replies=[tip('peanut butter'),tip('curd')];assert.equal((await (await ask({mode:'meal',data})).json()).fix,'curd');
  replies=[tip('peanuts'),tip('peanuts'),tip('peanuts')];assert.equal((await ask({mode:'meal',data})).status,502)});
+test('room ideas use only food in the room',async()=>{
+ const room='bread, 2 eggs, bananas';
+ for(const [name,steps] of [['Banana bread bowl',['Stir in the curd.']],['Egg toast',['Add butter.']],['Egg toast with peanuts',[]]])assert.equal(notInRoom({name,steps},room),true,name);
+ for(const [r,list] of [[{name:'Egg toast',steps:['Mash the banana with water and salt.']},room],[{name:'Noodles',steps:['Boil.']},'maggi'],[{name:'Raita',steps:[]},'dahi'],[{name:'Curd bowl',steps:[]},'Curd, chana']])assert.equal(notInRoom(r,list),false,r.name);
+ const idea=x=>({body:{candidates:[{content:{parts:[{text:JSON.stringify({kind:'idea',name:x,steps:['Eat.']})}]}}]}});
+ replies=[idea('Curd bread'),idea('Banana bread')];
+ const r=await ask({mode:'idea',data:{room,week:{meals:1,recentFixes:['Add curd']}}});
+ assert.equal((await r.json()).name,'Banana bread');assert.ok(!calls[0].o.body.includes('Add curd'))});
