@@ -8,6 +8,7 @@ Rules:
 - If room lists a food that fills the gap and fits the diet and avoid list, use that food first and set cost to 0.
 - week summarises their earlier meals from the last 7 days. If the same food or gap repeats, say so in why with the exact count from week, without blame. Never invent a count. If week is missing or week.meals is 0, do not mention earlier meals. Do not repeat a fix from recentFixes if another good one exists.
 - If it is late and they had caffeine, the fix may be about the drink.
+- The text may come from speech-to-text with mistakes. If it says or seems to say they are allergic to or cannot eat a food ("raised with peanuts" can be "allergic to peanuts"), never suggest that food, even if they have it.
 - Diet is strict. Vegetarian means no egg, meat or fish. Vegetarian plus eggs means no meat or fish. Vegan also means no milk, curd, paneer, ghee or honey. Never name a food the diet excludes, even as one of two options.
 - No calories, weight talk, shame, diagnosis, supplements or health promises.
 - A skipped meal is kind "meal" with all groups false.
@@ -20,6 +21,7 @@ Rules:
 - Use only foods listed in room, plus water, salt and common spices. Not every food must be used.
 - It must fit the diet, avoid everything listed in avoid, and be safely doable with the cooking setup. Never suggest raw egg, raw meat or uncooked grains. buy must fit the budget, diet and avoid list too.
 - Aim to cover energy, protein and fibre. If week shows a repeated gap, prefer food that fills it.
+- The text may come from speech-to-text with mistakes. If it says or seems to say they are allergic to or cannot eat a food ("raised with peanuts" can be "allergic to peanuts"), never suggest that food, even if they have it.
 - Diet is strict. Vegetarian means no egg, meat or fish. Vegetarian plus eggs means no meat or fish. Vegan also means no milk, curd, paneer, ghee or honey. Never name a food the diet excludes, even as one of two options.
 - No calories, weight talk, shame, diagnosis, supplements or health promises.
 - Use "care" if they mention starving themselves, purging, fainting, an allergic reaction, serious symptoms or self-harm. Give no food idea; in message, kindly suggest a doctor, campus counsellor or trusted person, and 112 if urgent.

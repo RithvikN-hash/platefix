@@ -31,6 +31,12 @@ const past=(n)=>Array.from({length:n},(_,i)=>({id:'m'+i,at:Date.now()-1000*(i+1)
  ok('diet respected',/Have bread together/.test(g('idea').textContent)&&!/chicken|egg/.test(g('idea').textContent));
  d=await load({setup:setup({avoid:'Peanuts'}),log:[],room:'peanuts, bread'},false);await send(d,'room-form');
  ok('avoid respected',!/peanut/i.test(g('idea').textContent)&&/foods to avoid/.test(g('idea').textContent));
+ for(const [said,want] of [['bread, banana, peanuts. I am allergic to peanuts','peanuts'],['I am raised with 2 peanuts, I have bread','peanuts'],["I can't eat milk and curd but I have bread, milk",'milk, curd'],['bread. peanut allergy','peanut'],["bread, I don't have milk",''],['bread, I am not allergic to milk','']]){
+  d=await load({setup:setup(),log:[]},false);type(d,'room',said);await send(d,'room-form');
+  ok('hears: '+said,saved().setup.avoid===want&&g('avoid').value===want&&(!want||/I will avoid/.test(d.querySelector('#room-form .status').textContent))&&/bread/.test(g('idea').textContent)&&!(want&&/peanut|milk|curd/.test(g('idea').textContent)))}
+ d=await load({setup:setup({avoid:'nuts, dairy'}),log:[],room:'bread, peanuts, curd'},false);await send(d,'room-form');ok('avoid covers food groups',!/peanut|curd/.test(g('idea').textContent)&&/bread/.test(g('idea').textContent));
+ d=await load({setup:setup(),log:[]});answer={kind:'idea',name:'x',steps:['y'],why:'',buy:'',cost:null};type(d,'room','bread, peanuts. I am allergic to peanuts');await send(d,'room-form');ok('AI is told the allergy',sent.data.avoid==='peanuts');
+ d=await load({setup:setup(),log:[]},false);
  type(d,'room','I have been starving myself');await send(d,'room-form');ok('care path',/112/.test(g('idea').textContent));
  type(d,'room','asdf');await send(d,'room-form');ok('unclear path',/Tell me a bit more/.test(g('idea').textContent));
  d=await load({setup:setup(),log:past(3)},false);type(d,'meal','maggi');await send(d,'meal-form');
