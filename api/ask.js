@@ -6,7 +6,7 @@ Rules:
 - groups says whether the meal gives a meaningful amount of each. gap is the one the fix fills.
 - The fix must fit the budget, diet and cooking setup, must avoid everything listed in avoid, and must be easy to get near an Indian campus. If the meal is already balanced, say so and use gap "none".
 - If room lists a food that fills the gap and fits the diet and avoid list, use that food first and set cost to 0.
-- week summarises their earlier meals from the last 7 days. If the same food or gap repeats, say so in why with the exact count from week, without blame. Never invent a count. Do not repeat a fix from recentFixes if another good one exists.
+- week summarises their earlier meals from the last 7 days. If the same food or gap repeats, say so in why with the exact count from week, without blame. Never invent a count. If week is missing or week.meals is 0, do not mention earlier meals. Do not repeat a fix from recentFixes if another good one exists.
 - If it is late and they had caffeine, the fix may be about the drink.
 - Diet is strict. Vegetarian means no egg, meat or fish. Vegetarian plus eggs means no meat or fish. Vegan also means no milk, curd, paneer, ghee or honey. Never name a food the diet excludes, even as one of two options.
 - No calories, weight talk, shame, diagnosis, supplements or health promises.
@@ -26,7 +26,18 @@ Rules:
 - Use "unclear" if no usable food is listed; say in message what to add.`;
 const PROMPTS={meal:RULES,idea:IDEA};
 // Fastest first. The others are used when it is busy, slow or over its free limit.
-const MODELS=[['gemini-3.5-flash-lite',10000],['gemini-3.1-flash-lite',10000],['gemini-3.8-flash',20000]];
+const MODELS=[['gemini-3.5-flash-lite','medium',10000],['gemini-3.1-flash-lite','medium',10000],['gemini-3.8-flash','low',20000]];
+const DAIRY='milk|curd|dahi|yogh?urt|paneer|cheese|butter|ghee|lassi|chaas|raita|cream|whey|kheer',MEAT='chicken|mutton|fish|meat|prawn|shrimp|tuna|beef|pork|bacon|ham|sausage|salami|keema|lamb|crab';
+const FAMILY=[[/dairy|lactose|milk/,DAIRY],[/gluten|wheat|maida|atta/,'wheat|bread|toast|roti|chapati|paratha|maggi|noodle|pasta|biscuit|rusk|suji|rava|upma|dalia|maida|atta|seitan'],[/egg/,'egg|omelette?|bhurji|mayo'],[/so[yi]a?\b/,'soya?|tofu'],[/nuts?\b/,'nut|almond|badam|cashew|kaju|pista|walnut|chikki'],[/peanut|groundnut/,'peanut|groundnut|chikki'],[/meat/,MEAT],[/fish/,'fish|tuna'],[/shellfish|seafood/,'fish|tuna|prawn|shrimp|crab']];
+// The AI can slip, so a tip naming a food this person avoids or their diet excludes is never sent. It may block a safe tip; that is fine.
+export function unsafe(r,{avoid='',diet=''}){
+ const tip=[r.fix,r.name,...[r.steps].flat(),r.buy].filter(Boolean).join(' ').toLowerCase(),a=String(avoid).toLowerCase(),d=String(diet).toLowerCase();
+ const words=a.split(/[^\p{L}\p{M}]+/u).map(w=>w.replace(/s$/,'')).filter(w=>w.length>2&&!['nothing','none','and','the','any','allergy','allergic','food','avoid'].includes(w));
+ if(words.some(w=>tip.includes(w))||FAMILY.some(([when,foods])=>when.test(a)&&RegExp(foods).test(tip)))return true;
+ const plain=tip.replace(/\b(soya?|coconut|oat|almond|peanut|nut) (milk|curd|butter|yogh?urt)\b/g,'').replace(/\beggless\b/g,'');
+ const out=d.startsWith('vegan')?`${MEAT}|egg|omelette?|honey|${DAIRY}`:d.includes('plus eggs')?MEAT:d.startsWith('vegetarian')?`${MEAT}|egg|omelette?`:'';
+ return !!out&&RegExp(`\\b(${out})(s|es)?\\b`).test(plain);
+}
 const reply=(status,body)=>Response.json(body,{status,headers:{'cache-control':'no-store'}});
 
 // shortcut: no per-visitor limit, so heavy use can spend the day's free quota; add one before turning on billing
@@ -37,16 +48,18 @@ export async function POST(request){
  if(!body||!Object.hasOwn(PROMPTS,body.mode)||!body.data||typeof body.data!=='object')return reply(400,{error:'bad request'});
  if(!process.env.GEMINI_API_KEY)return reply(503,{error:'no key set'});
  let status=502;const tried=[];
- for(const [model,ms] of MODELS){
+ for(const [model,thinkingLevel,ms] of MODELS){
   try{
    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
     method:'POST',signal:AbortSignal.timeout(ms),
     headers:{'content-type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},
     body:JSON.stringify({systemInstruction:{parts:[{text:PROMPTS[body.mode]}]},contents:[{role:'user',parts:[{text:'DATA:\n'+JSON.stringify(body.data)}]}],
-     generationConfig:{responseMimeType:'application/json',thinkingConfig:{thinkingLevel:'low'}}})});
+     generationConfig:{responseMimeType:'application/json',thinkingConfig:{thinkingLevel}}})});
    if(!r.ok){console.error(model,r.status,(await r.text()).slice(0,300));tried.push(r.status);status=r.status===429?429:502;continue}
    const parts=(await r.json()).candidates?.[0]?.content?.parts||[];
-   return reply(200,JSON.parse(parts.filter(p=>!p.thought).map(p=>p.text||'').join('')));
+   const answer=JSON.parse(parts.filter(p=>!p.thought).map(p=>p.text||'').join(''));
+   if(unsafe(answer,body.data)){tried.push('unsafe');status=502;continue}
+   return reply(200,answer);
   }catch(err){console.error(model,err.name,err.message);tried.push(err.name);status=502}
  }
  return reply(status,{error:'ai unavailable',tried});

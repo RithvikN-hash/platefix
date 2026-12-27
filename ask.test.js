@@ -1,6 +1,6 @@
 import {test,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import {POST} from './api/ask.js';
+import {POST,unsafe} from './api/ask.js';
 console.error=()=>{};
 let calls,replies;
 const good={candidates:[{content:{parts:[{text:'thinking',thought:true},{text:'{"kind":"meal"}'}]}}]};
@@ -17,3 +17,13 @@ test('rejects bad input without calling the AI',async()=>{
  for(const b of ['nope','null',{mode:'toString',data:{}},{mode:'meal'}])assert.equal((await ask(b)).status,400);
  assert.equal((await ask('x'.repeat(9000))).status,413);assert.equal(calls.length,0)});
 test('missing key',async()=>{delete process.env.GEMINI_API_KEY;assert.equal((await ask({mode:'meal',data:{}})).status,503)});
+test('never names an avoided or excluded food',()=>{
+ const veg='vegetarian, no eggs',bad=[['spread peanut butter',{avoid:'Peanuts'}],['peanut chikki',{avoid:'nuts'}],['a cup of curd',{avoid:'lactose'}],['two rotis',{avoid:'gluten'}],['tofu cubes',{avoid:'soy'}],['cashews',{avoid:'allergic to nuts'}],['a banana',{avoid:'milk, banana'}],
+  ['a boiled egg',{diet:veg}],['two eggs',{diet:veg}],['chicken roll',{diet:'vegetarian plus eggs'}],['a cup of curd',{diet:'vegan'}]];
+ for(const [fix,data] of bad)assert.equal(unsafe({fix},data),true,fix);
+ assert.equal(unsafe({name:'x',steps:['Add peanuts']},{avoid:'peanut'}),true);assert.equal(unsafe({name:'x',steps:[],buy:'eggs'},{diet:veg}),true);
+ for(const [fix,data] of [['roasted chana',{avoid:'nothing',diet:'vegan'}],['a cup of curd',{diet:veg}],['peanut butter',{diet:'vegan',avoid:'nothing'}],['a boiled egg',{diet:'vegetarian plus eggs'}],['chicken',{diet:'eats everything'}],['a graham bun',{diet:veg}]])assert.equal(unsafe({fix},data),false,fix)});
+test('an unsafe tip is replaced by the next model, or not sent at all',async()=>{
+ const tip=fix=>({body:{candidates:[{content:{parts:[{text:JSON.stringify({kind:'meal',fix})}]}}]}}),data={avoid:'peanuts'};
+ replies=[tip('peanut butter'),tip('curd')];assert.equal((await (await ask({mode:'meal',data})).json()).fix,'curd');
+ replies=[tip('peanuts'),tip('peanuts'),tip('peanuts')];assert.equal((await ask({mode:'meal',data})).status,502)});
