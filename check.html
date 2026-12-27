@@ -1,0 +1,68 @@
+<!DOCTYPE html><meta charset="utf-8"><title>PlateFix checks</title><h1 id="sum">Running</h1><pre id="out"></pre>
+<iframe id="f" width="375" height="812"></iframe>
+<script>
+// Runs index.html with stand-ins for the AI and the mic. Serve this folder and open check.html. Uses this origin's own storage.
+const out=[],ok=(n,c)=>out.push((c?'PASS ':'FAIL ')+n),wait=ms=>new Promise(r=>setTimeout(r,ms));
+let sent,answer,D,startErr;
+class Mic{constructor(){D.rec=this}start(){D.starts++;if(startErr)setTimeout(()=>{this.onerror({error:startErr});this.onend()});else this.onstart()}stop(){setTimeout(()=>{if(D.last)D.say(D.last,true);this.onend()},20)}}
+const net=async(url,o)=>{sent=JSON.parse(o.body);return answer instanceof Error?{ok:false,status:answer.status}:{ok:true,json:async()=>answer}};
+async function load(state,online=true){
+ D={starts:0};D.say=(t,isFinal)=>D.rec.onresult({resultIndex:0,results:[Object.assign([{transcript:t}],{isFinal})]});startErr=null;sent=null;localStorage.setItem('platefix.v1',JSON.stringify(state||{}));
+ window.stub=online?{net,Mic}:{net:async()=>({ok:false,status:503})};
+ const html=(await(await fetch('index.html',{cache:'no-store'})).text()).replace('<script>','<script>window.fetch=parent.stub.net;window.SpeechRecognition=window.webkitSpeechRecognition=parent.stub.Mic;<\/script><script>');
+ const f=document.getElementById('f');await new Promise(r=>{f.onload=r;f.srcdoc=html});await wait(50);return f.contentDocument;
+}
+const setup=(o={})=>({budget:'50',diet:'egg',kitchen:'kettle',avoid:'',...o});
+const type=(d,id,v)=>{d.getElementById(id).value=v;d.getElementById(id).dispatchEvent(new Event('input'))};
+const send=async(d,id)=>{d.getElementById(id).requestSubmit();await wait(120)};
+const saved=()=>JSON.parse(localStorage.getItem('platefix.v1'));
+const past=(n)=>Array.from({length:n},(_,i)=>({id:'m'+i,at:Date.now()-1000*(i+1),text:'maggi',items:['maggi'],groups:{energy:true,protein:false,fibre:false},gap:'protein',fix:'Add curd.',basic:true}));
+(async()=>{
+ let d,$;const g=i=>d.getElementById(i),mic=i=>d.querySelector(`.mic[data-for=${i}]`);
+ d=await load({setup:setup(),log:[],draft:''},false);
+ ok('no speech support: mic hidden, keyboard hint shown',mic('meal').hidden&&!d.querySelector('.keys').hidden);
+ ok('old saved data without a room list loads',g('room').value==='');
+ type(d,'room','maggi, 2 eggs, banana');await send(d,'room-form');
+ ok('basic idea combines room food',/maggi \+ egg \+ banana/.test(g('idea').textContent)&&/Basic tip/.test(g('idea').textContent));
+ ok('idea is not logged',saved().log.length===0&&saved().room==='maggi, 2 eggs, banana');
+ type(d,'meal','maggi');await send(d,'meal-form');
+ ok('basic meal tip uses room food',/Add the egg you already have/.test(g('result').textContent)&&saved().log.length===1);
+ d=await load({setup:setup({diet:'veg'}),log:[],room:'chicken, egg, bread'},false);await send(d,'room-form');
+ ok('diet respected',/Have bread together/.test(g('idea').textContent)&&!/chicken|egg/.test(g('idea').textContent));
+ d=await load({setup:setup({avoid:'Peanuts'}),log:[],room:'peanuts, bread'},false);await send(d,'room-form');
+ ok('avoid respected',!/peanut/i.test(g('idea').textContent)&&/foods to avoid/.test(g('idea').textContent));
+ type(d,'room','I have been starving myself');await send(d,'room-form');ok('care path',/112/.test(g('idea').textContent));
+ type(d,'room','asdf');await send(d,'room-form');ok('unclear path',/Tell me a bit more/.test(g('idea').textContent));
+ d=await load({setup:setup(),log:past(3)},false);type(d,'meal','maggi');await send(d,'meal-form');
+ ok('basic tip counts the week',/missing from 3 other meals this week/.test(g('result').textContent));
+
+ d=await load({setup:setup(),log:past(3),room:'2 eggs'});
+ answer={kind:'meal',items:['maggi'],groups:{energy:true,protein:false,fibre:false},gap:'protein',good:'ok',fix:'Add an egg <img src=x>',why:'w',cost:0};
+ type(d,'meal','maggi');await send(d,'meal-form');
+ const data=sent.data;
+ ok('AI gets week and room',sent.mode==='meal'&&data.week.timesEaten.maggi===3&&data.week.mealsMissing.protein===3&&data.room==='2 eggs'&&data.meal==='maggi');
+ ok('AI meal shown and escaped',/AI tip/.test(g('result').textContent)&&!g('result').querySelector('img'));
+ answer={kind:'idea',name:'Egg <b>x',steps:['One','Two'],why:'w',buy:'curd',cost:20};await send(d,'room-form');
+ ok('AI idea shown and escaped',g('idea').querySelectorAll('ol li').length===2&&/Worth buying: curd, roughly ₹20/.test(g('idea').textContent)&&/Egg <b>x/.test(g('idea').textContent));
+ answer={kind:'idea',name:'x'};await send(d,'room-form');ok('bad AI idea falls back',/Basic tip/.test(g('idea').textContent));
+ answer=Object.assign(Error(),{status:429});await send(d,'room-form');ok('rate limit message',/limit reached/.test(d.querySelector('#room-form .status').textContent));
+
+ d=await load({setup:setup(),log:[]});
+ ok('mic shown, hint hidden',!mic('meal').hidden&&d.querySelector('.keys').hidden);
+ type(d,'meal','Today I had');mic('meal').click();await wait(10);
+ ok('listening state',mic('meal').getAttribute('aria-pressed')==='true'&&mic('room').disabled);
+ D.say('mag',false);ok('live guess shown',g('meal').value==='Today I had mag');
+ D.say('maggi',true);D.say('and',false);D.last='and coffee';
+ answer={kind:'meal',items:['maggi'],groups:{energy:true,protein:false,fibre:false},gap:'protein',good:'g',fix:'f',why:'w',cost:null};
+ await send(d,'meal-form');
+ ok('submit waits for last words',sent.data.meal==='Today I had maggi and coffee');
+ ok('box cleared, mic reset',g('meal').value===''&&mic('meal').getAttribute('aria-pressed')==='false');
+ D.last='two eggs';mic('room').click();await wait(10);mic('room').click();await wait(60);
+ ok('room dictation saved, meal untouched',g('room').value==='two eggs'&&saved().room==='two eggs'&&g('meal').value==='');
+ startErr='audio-capture';mic('meal').click();await wait(10);ok('dismissed can retry',!mic('meal').hidden&&/Try again/.test(d.querySelector('#meal-form .status').textContent));
+ startErr='not-allowed';mic('meal').click();await wait(10);ok('refused hides mic',mic('meal').hidden&&/keep typing/.test(d.querySelector('#meal-form .status').textContent));
+ g('sample').click();ok('sample week',/sample/.test(g('week-note').textContent));
+ d.querySelector('[data-del]').click();const n=saved().log.length;g('undo').click();ok('delete and undo',saved().log.length===n+1);
+ ok('no sideways scroll',d.documentElement.scrollWidth<=375);
+})().catch(e=>out.push('FAIL crashed: '+e.stack)).finally(()=>{localStorage.removeItem('platefix.v1');document.getElementById('out').textContent=out.join('\n');document.getElementById('sum').textContent=out.filter(x=>x.startsWith('PASS')).length+' of '+out.length+' passed'});
+</script>

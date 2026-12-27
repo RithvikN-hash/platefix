@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>PlateFix</title>
+<meta name="description" content="PlateFix is a meal helper for college students. Say or type what you just ate and it shows which parts of the plate are covered, then suggests one cheap, realistic thing to add. Also suggests what to make from the food in your room. Has a food setup for budget, diet and kitchen, and a seven-day view of repeated gaps. Bright yellow page with a drawn steel plate. Similar to a food journal or diet tracker, without calories.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Mukta:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd21f,#2b1a05);--ink:light-dark(#2a1606,#ffefc2);--card:light-dark(#fffdf5,#3d270b);--red:light-dark(#c81e17,#ff7a5c);--on:light-dark(#fff,#2a1006);--line:light-dark(#2a160640,#ffefc240);--steel:light-dark(#e9ebec,#8d9295);--well:light-dark(#fff,#4a4e50)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Mukta,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Mukta,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px);font-weight:800}h2{font-size:clamp(28px,4vw,38px)}h3{font-size:24px}
+p{margin:0}.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.in{max-width:1080px;margin:auto}
+.brand{font:800 22px "Baloo 2",sans-serif;margin-bottom:14px}
+.top{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+form,.stack{display:grid;gap:14px}.lead{max-width:44ch}
+label{font-weight:700;display:grid;gap:5px}
+textarea,select,input{font:16px/1.4 Mukta,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:10px 12px;width:100%;min-height:46px}
+textarea{resize:vertical;min-height:84px}
+button{font:700 17px Mukta,sans-serif;min-height:46px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);padding:8px 16px;cursor:pointer}
+button.go{background:var(--red);border-color:var(--red);color:var(--on);font-size:19px}button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.small{font-size:14px}.result{background:var(--card);border-radius:24px;padding:20px;display:grid;gap:14px;align-content:start}
+.result svg{width:min(100%,290px);margin:auto;display:block}
+.fix{font:700 clamp(23px,3vw,29px)/1.2 "Baloo 2",sans-serif;color:var(--red)}
+.white{background:var(--card)}
+.field{display:grid;gap:8px}.mic{justify-self:start;display:inline-flex;gap:8px;align-items:center}.mic[aria-pressed=true]{background:var(--ink);color:var(--card)}
+#idea{border:2px solid var(--ink)}ol{margin:0;padding-left:22px}#setup-title{margin-top:44px}
+.setup{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));margin-top:18px}
+.bars{display:grid;gap:10px;margin:20px 0}.bar{display:grid;grid-template-columns:72px minmax(0,1fr) 96px;gap:10px;align-items:center}
+.track{height:20px;border:2px solid var(--ink);border-radius:10px;overflow:hidden}.track i{display:block;height:100%;background:var(--red)}
+ul{list-style:none;margin:0;padding:0}ul li{display:flex;gap:12px;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+ul li span{overflow-wrap:anywhere}li button{flex:none}
+[hidden]{display:none!important}
+@media(min-width:680px){.top{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}}
+</style></head><body>
+<main>
+<section class="band"><div class="in">
+<p class="brand">PlateFix</p>
+<div class="top">
+<form id="meal-form">
+<h1>What did you just eat?</h1>
+<p class="lead">Say it or type it, the way you'd tell a friend. You get one cheap thing that makes it better. No calories, no lectures.</p>
+<div class="field"><label for="meal">Your meal<textarea id="meal" maxlength="300" required placeholder="Maggi and coffee for dinner"></textarea></label><button type="button" class="mic" data-for="meal" aria-pressed="false" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span>Speak</span></button><p class="small keys">To speak, tap the mic on your phone's keyboard.</p></div>
+<div class="row" id="quick" aria-label="Quick examples"></div>
+<button class="go">Fix my plate</button>
+<button type="button" class="now" hidden>Taking a while? Use a basic tip</button>
+<p class="small status" role="status"></p>
+</form>
+<div class="result" id="result" aria-live="polite"></div>
+</div></div></section>
+<section class="band white"><div class="in">
+<div class="top">
+<form id="room-form">
+<h2>What's in your room?</h2>
+<p class="lead">List the food you have. Get one thing to make before you eat. Meal tips use this list too.</p>
+<div class="field"><label for="room">Food I have<textarea id="room" maxlength="300" required placeholder="Maggi, 2 eggs, onion, banana"></textarea></label><button type="button" class="mic" data-for="room" aria-pressed="false" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span>Speak</span></button><p class="small keys">To speak, tap the mic on your phone's keyboard.</p></div>
+<button class="go">What should I make?</button>
+<button type="button" class="now" hidden>Taking a while? Use a basic idea</button>
+<p class="small status" role="status"></p>
+</form>
+<div class="result" id="idea" aria-live="polite"></div>
+</div>
+<h2 id="setup-title">Your food setup</h2><p>Tips stick to what you can afford and make.</p>
+<div class="setup">
+<label for="budget">Budget for a fix<select id="budget"><option value="20">Up to ₹20</option><option value="50">Up to ₹50</option><option value="100">Up to ₹100</option></select></label>
+<label for="diet">I eat<select id="diet"><option value="veg">Vegetarian</option><option value="egg">Vegetarian + eggs</option><option value="nonveg">Everything</option><option value="vegan">Vegan</option></select></label>
+<label for="kitchen">I have<select id="kitchen"><option value="none">No way to cook</option><option value="kettle">Only a kettle</option><option value="mess">Hostel mess</option><option value="kitchen">A kitchen</option></select></label>
+<label for="avoid">Allergies or foods to avoid<input id="avoid" maxlength="100" placeholder="Peanuts"></label>
+</div></div></section>
+<section class="band"><div class="in">
+<h2 id="week-title">Your last 7 days</h2><p id="week-note"></p>
+<div class="bars" id="bars"></div><ul id="log"></ul>
+<div class="row" style="margin-top:16px"><button id="sample">Show a sample week</button><button id="undo" hidden>Undo delete</button></div>
+</div></section>
+<section class="band white"><div class="in small stack">
+<p><b>General food tips, not medical advice.</b> AI can be wrong, so check ingredients yourself if you have an allergy. If you have a health condition, ask a doctor or dietitian.</p>
+<p>Your meals are saved only in this browser. With AI tips, your meal, room list, food setup, the time and a summary of your last 7 days are sent to Google's Gemini AI. Google may use that text to improve its products, so leave out names and private details. If you use the Speak button, your browser turns your speech into text, which may use an online service, and PlateFix keeps only the text.</p>
+</div></section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id), KEY='platefix.v1', GROUPS=['energy','protein','fibre'];
+const NAME={energy:'Energy',protein:'Protein',fibre:'Fibre'}, FIELDS=['budget','diet','kitchen','avoid'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+// shortcut: saved per browser, not synced; add accounts and a database if people need it on two devices
+let state={setup:{budget:'50',diet:'veg',kitchen:'kettle',avoid:''},log:[],draft:'',room:''}, removed=null;
+try{state={...state,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}};
+
+// Built-in tips, used when the AI cannot be reached.
+const FOODS={
+ energy:['maggi','noodle','rice','roti','chapati','paratha','bread','dosa','idli','poha','upma','pasta','pizza','burger','biryani','samosa','puff','chips','biscuit','sandwich','oats','potato','fries','vada','puri','momo','cereal','banana'],
+ protein:['egg','omelette','chicken','fish','mutton','paneer','dal','rajma','chole','chana','sambar','curd','milk','peanut','soya','tofu','sprouts','lassi','buttermilk'],
+ fibre:['banana','apple','fruit','orange','guava','papaya','salad','sabzi','vegetable','veggies','carrot','cucumber','spinach','palak','beans','dal','rajma','chole','chana','sprouts','oats','sambar']};
+const has=(t,w)=>new RegExp('\\b'+w+'(s|es)?\\b','i').test(t);
+const CARE=/\b(purg\w*|vomit\w*|throw(ing)? up|starv\w*|laxatives?|faint\w*|suicid\w*|(not|haven'?t) eat(ing|en)?|allergic reaction|chest pain)\b/i;
+const CARE_TEXT='This sounds like more than a meal tip can help with. Please talk to a doctor, your campus counsellor or someone you trust. If it is urgent in India, call 112.';
+const NOT_FOR={veg:['egg','omelette','chicken','fish','mutton'],egg:['chicken','fish','mutton'],nonveg:[],vegan:['egg','omelette','chicken','fish','mutton','paneer','curd','milk','lassi','buttermilk']};
+const inRoom=(g,s,room)=>FOODS[g].find(w=>has(room,w)&&!NOT_FOR[s.diet].includes(w)&&!has(s.avoid,w));
+function basicIdea(room,s){
+ if(CARE.test(room))return{kind:'care',message:CARE_TEXT};
+ const picks=[];
+ for(const g of GROUPS)if(!picks.some(p=>FOODS[g].includes(p))){const f=inRoom(g,s,room);if(f)picks.push(f)}
+ if(!picks.length)return{kind:'unclear',message:'I could not spot a food I know that fits your setup. Try simple names, such as "bread, eggs, banana".'};
+ const lack=GROUPS.filter(g=>!picks.some(p=>FOODS[g].includes(p)));
+ return{kind:'idea',name:`Have ${picks.join(' + ')} together`,steps:['Use only what you can cook safely with your setup.',...(s.avoid.trim()?['Check each item against your foods to avoid.']:[])],
+  why:lack.length?`This still lacks ${lack.join(' and ')}.`:'Together they cover energy, protein and fibre.',buy:'',cost:null};
+}
+function basicTip(text,s,room='',missing={}){
+ if(CARE.test(text))return{kind:'care',message:CARE_TEXT};
+ const items=[...new Set(Object.values(FOODS).flat().filter(w=>has(text,w)))];
+ const skipped=/\bskip|\bnothing\b|\bno (breakfast|lunch|dinner)\b/i.test(text);
+ if(!items.length&&!skipped)return{kind:'unclear',message:'I could not spot a food I know. Try naming it simply, such as "rice and dal".'};
+ const groups=Object.fromEntries(GROUPS.map(g=>[g,FOODS[g].some(w=>has(text,w))]));
+ const gap=['protein','fibre','energy'].find(g=>!groups[g]);
+ const protein={veg:'a cup of curd',egg:'one boiled egg',nonveg:'one boiled egg',vegan:'a small handful of roasted chana'}[s.diet];
+ const own=gap&&inRoom(gap,s,room);
+ const add={protein,fibre:'a banana or any fruit in season',energy:'a slice or two of bread, or some rice'}[gap];
+ const fix=!gap?'Nothing to add. Drink some water and enjoy it.':s.avoid.trim()?`Add a source of ${gap} that you know is safe for you.`:own?`Add the ${own} you already have.`:`Add ${add}.`;
+ return{kind:'meal',items,groups,gap:gap||'none',fix,good:skipped?'Noticing a skipped meal is a good start.':'You ate, and you logged it. That counts.',
+  why:gap?`I did not spot much ${gap} in this meal.${missing[gap]>1?` It was also missing from ${missing[gap]} other meals this week.`:''}`:'I spotted energy, protein and fibre.',cost:null};
+}
+
+const cut=(v,n)=>String(v||'').slice(0,n), rupees=c=>Number.isFinite(c)&&c>=0?Math.round(c):null;
+function checkedIdea(r){
+ if(!r||!['idea','unclear','care'].includes(r.kind))throw Error('bad answer');
+ if(r.kind!=='idea')return{kind:r.kind,message:cut(r.message||(r.kind==='care'?CARE_TEXT:'List a few foods, such as "bread, eggs, banana".'),400)};
+ if(!r.name||!Array.isArray(r.steps)||!r.steps.length)throw Error('bad answer');
+ return{kind:'idea',name:cut(r.name,80),steps:r.steps.slice(0,4).map(x=>cut(x,140)),why:cut(r.why,240),buy:cut(r.buy,100),cost:rupees(r.cost)};
+}
+function checked(r){
+ if(!r||!['meal','unclear','care'].includes(r.kind))throw Error('bad answer');
+ if(r.kind!=='meal')return{kind:r.kind,message:String(r.message||(r.kind==='care'?CARE_TEXT:'Tell me what you ate, such as "rice and dal".')).slice(0,400)};
+ if(!r.fix||!r.groups||GROUPS.some(g=>typeof r.groups[g]!=='boolean'))throw Error('bad answer');
+ return{kind:'meal',items:(Array.isArray(r.items)?r.items:[]).slice(0,5).map(x=>cut(x,30).toLowerCase()),groups:Object.fromEntries(GROUPS.map(g=>[g,r.groups[g]])),
+  gap:GROUPS.includes(r.gap)?r.gap:'none',good:cut(r.good,200),fix:cut(r.fix,200),why:cut(r.why,240),cost:rupees(r.cost)};
+}
+async function askAI(mode,extra,signal){
+ const s=state.setup,w=weekStats(state.log,Date.now()),data={...extra,room:state.room.trim()||'not given',week:{meals:w.meals.length,mealsMissing:w.missing,timesEaten:w.count,recentFixes:w.meals.slice(0,3).map(m=>m.fix)},time:new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}),budget:`up to ₹${s.budget}`,diet:s.diet==='egg'?'vegetarian plus eggs':s.diet==='nonveg'?'eats everything':s.diet,cooking:s.kitchen,avoid:s.avoid||'nothing'};
+ const r=await fetch('/api/ask',{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({mode,data})});
+ if(!r.ok)throw{code:r.status===429?'rate_limited':'unavailable'};
+ return r.json();
+}
+
+function plate(r){
+ const pt=(a,d)=>[150+d*Math.cos(a),150+d*Math.sin(a)].map(n=>n.toFixed(1)).join(' ');
+ const art={energy:'<path d="M-30 -8q8-12 15 0t15 0 15 0 15 0M-30 4q8-12 15 0t15 0 15 0 15 0M-24 16q8-12 15 0t15 0 15 0" fill="none" stroke="#e8a200" stroke-width="6" stroke-linecap="round"/>',
+  protein:'<path d="M-30 4c-4-20 16-30 32-24s32 4 28 22-20 22-34 18-24-2-26-16z" fill="#fff" stroke="#c9b98f" stroke-width="2"/><circle r="11" fill="#ffb300"/>',
+  fibre:'<path d="M-28 -12c2 30 34 38 56 16l-5-6c-18 12-38 6-42-14z" fill="#ffd93b" stroke="#a87b00" stroke-width="2"/>'};
+ const wells=GROUPS.map((g,i)=>{const a=-Math.PI/2+i*2*Math.PI/3+.06,b=a+2*Math.PI/3-.12,m=(a+b)/2,[x,y]=pt(m,72).split(' ').map(Number),on=r.groups[g],fix=r.gap===g;
+  return `<path d="M${pt(m,10)}L${pt(a,120)}A120 120 0 0 1 ${pt(b,120)}Z" fill="var(--well)" stroke="${on?'#8b9093':'var(--red)'}" stroke-width="${on?2:3}" ${on?'':'stroke-dasharray="7 6"'} stroke-linejoin="round"/>`+
+  (on||fix?`<g transform="translate(${x} ${y-8})" ${on?'':'opacity=".55"'}>${art[g]}</g>`:'')+
+  `<text x="${x}" y="${y+34}" text-anchor="middle" font-size="16" font-weight="700" fill="${on?'var(--ink)':'var(--red)'}">${on?NAME[g]:(fix?'+ ':'No ')+NAME[g].toLowerCase()}</text>`}).join('');
+ const label=GROUPS.map(g=>NAME[g]+(r.groups[g]?' covered':' missing')).join(', ');
+ return `<svg viewBox="0 0 300 300" role="img" aria-label="${label}"><ellipse cx="156" cy="160" rx="138" ry="134" fill="#0003"/><circle cx="150" cy="150" r="140" fill="var(--steel)" stroke="#8b9093" stroke-width="3"/><path d="M34 98A128 128 0 0 1 108 29" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/>${wells}</svg>`;
+}
+const note=r=>`<h3>${r.kind==='care'?'Please look after yourself':'Tell me a bit more'}</h3><p>${esc(r.message)}</p>`;
+function showIdea(r,tag){
+ $('idea').innerHTML=r.kind==='idea'?`<p class="small"><b>${esc(tag)}</b></p><p class="fix">${esc(r.name)}</p><ol>${r.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p>${esc(r.why)}</p>${r.buy?`<p><b>Worth buying:</b> ${esc(r.buy)}${r.cost?`, roughly ₹${r.cost}`:''}</p>`:''}`:note(r);
+}
+function show(r,text,tag){
+ $('result').innerHTML=r.kind==='meal'?`${plate(r)}<p class="small"><b>${esc(tag)}</b> · ${esc(text)}</p><p class="fix">${esc(r.fix)}</p><p>${esc(r.why)}${r.cost?` Roughly ₹${r.cost}, prices vary.`:''}</p><p>${esc(r.good)}</p>`:note(r);
+}
+
+const startOf=t=>new Date(t).setHours(0,0,0,0);
+function weekStats(log,now){
+ const from=new Date(startOf(now)); from.setDate(from.getDate()-6);
+ const meals=log.filter(m=>m.at>=from.getTime()&&m.at<=now).sort((a,b)=>b.at-a.at);
+ const missing=Object.fromEntries(GROUPS.map(g=>[g,meals.filter(m=>!m.groups[g]).length]));
+ const count={}; meals.forEach(m=>new Set(m.items).forEach(i=>count[i]=(count[i]||0)+1));
+ return{meals,missing,count,worst:GROUPS.reduce((a,b)=>missing[b]>missing[a]?b:a),top:Object.entries(count).sort((a,b)=>b[1]-a[1])[0]};
+}
+function week(){
+ const w=weekStats(state.log,Date.now()),n=w.meals.length,isSample=state.log.some(m=>m.sample);
+ $('week-title').textContent=!n?'Your last 7 days':w.missing[w.worst]?`${NAME[w.worst]} was missing from ${w.missing[w.worst]} of ${n} meal${n>1?'s':''}`:'No gaps in your last 7 days';
+ $('week-note').textContent=(isSample?'Includes sample meals. ':'')+(!n?'Log a meal and your repeated gaps show up here.':w.top&&w.top[1]>1?`You had ${w.top[0]} ${w.top[1]} times. Fix that one meal and your week improves.`:'Keep logging to spot what repeats.');
+ $('bars').innerHTML=n?GROUPS.map(g=>`<div class="bar"><b>${NAME[g]}</b><div class="track"><i style="width:${100*w.missing[g]/n}%"></i></div><span>${w.missing[g]} missing</span></div>`).join(''):'';
+ $('log').innerHTML=w.meals.map(m=>`<li><span><b>${new Date(m.at).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}</b>${m.sample?' (sample)':''} · ${esc(m.text)}<br><span class="small">${esc(m.fix)}</span></span><button data-del="${esc(m.id)}" aria-label="Delete ${esc(m.text)}">Delete</button></li>`).join('');
+ $('sample').textContent=isSample?'Remove sample meals':'Show a sample week';
+}
+
+// Speech: spoken holds the settled text of the box being dictated into; live guesses are shown after it.
+let voice=null,target=null,spoken='',listening=false;
+const setText=(el,v)=>{el.value=v.slice(0,el.maxLength);el.dispatchEvent(new Event('input'))};
+const joined=t=>[spoken.trim(),t.trim()].filter(Boolean).join(' ');
+const mics=[...document.querySelectorAll('.mic')], statusOf=el=>el.closest('form').querySelector('.status');
+const micView=()=>mics.forEach(b=>{const on=listening&&target.id===b.dataset.for;b.setAttribute('aria-pressed',on);b.disabled=listening&&!on;b.querySelector('span').textContent=on?'Stop listening':'Speak'});
+const micsShown=on=>{mics.forEach(b=>b.hidden=!on);document.querySelectorAll('.keys').forEach(p=>p.hidden=on)};
+const stopVoice=()=>listening?Promise.race([voice.stop(),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}):null;
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(Speech){
+ const rec=new Speech();let ended=()=>{};
+ rec.lang='en-IN';rec.interimResults=true;rec.continuous=!/Android/.test(navigator.userAgent); // Android repeats words in continuous mode
+ rec.onresult=e=>{
+  if(!target)return;let live='';
+  for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)setText(target,joined(t));else live+=t}
+  if(live&&listening)target.value=joined(live).slice(0,target.maxLength)};
+ rec.onend=()=>{listening=false;if(target&&target.value!==spoken)setText(target,target.value);micView();ended()};
+ voice={start:()=>new Promise((yes,no)=>{
+   rec.onstart=()=>{listening=true;micView();yes()};
+   rec.onerror=e=>{no({code:e.error==='not-allowed'?'not_granted':e.error});if(listening&&!['aborted','no-speech'].includes(e.error))statusOf(target).textContent='The mic stopped. Try again, or type instead.'};
+   rec.start()}),
+  stop:()=>new Promise(r=>{ended=r;rec.stop()})};
+ micsShown(true);
+}
+mics.forEach(b=>b.onclick=()=>{
+ if(listening){stopVoice();return}
+ target=$(b.dataset.for);spoken=target.value;statusOf(target).textContent='';
+ voice.start().catch(err=>{listening=false;micView();
+  if(err?.code==='not_granted')micsShown(false);
+  statusOf(target).textContent=err?.code==='not_granted'?'The mic is not allowed here. You can keep typing.':'The mic did not start. Try again, or type instead.'});
+});
+
+const quick=['Maggi and coffee for dinner','Samosa and chai','Rice, dal and sabzi','Skipped breakfast'];
+$('quick').innerHTML=quick.map(q=>`<button type="button" class="small">${q}</button>`).join('');
+$('quick').onclick=e=>{if(e.target.tagName==='BUTTON'){setText($('meal'),e.target.textContent)}};
+$('meal').value=state.draft; $('meal').oninput=e=>{state.draft=e.target.value;spoken=e.target.value;save()};
+$('room').value=state.room; $('room').oninput=e=>{state.room=e.target.value;spoken=e.target.value;save()};
+FIELDS.forEach(f=>{$(f).value=state.setup[f];$(f).oninput=()=>{state.setup[f]=$(f).value;save()}});
+
+// Asks the AI and falls back to the built-in answer. Returns null if this form is already busy or empty.
+async function run(form,busy,ai,basic){
+ const go=form.querySelector('.go'),now=form.querySelector('.now'),status=form.querySelector('.status'),box=form.querySelector('textarea');
+ if(go.disabled)return null;
+ const idle=go.textContent;go.disabled=true;
+ await stopVoice();
+ const text=box.value.trim(); if(!text){go.disabled=false;return null}
+ go.textContent=busy;status.textContent='';
+ const c=new AbortController(),stopped=new Promise((_,no)=>c.signal.addEventListener('abort',()=>no({code:'stopped'})));
+ now.onclick=()=>c.abort(); const slow=setTimeout(()=>now.hidden=false,8000);
+ let r,tag='AI tip';
+ try{r=await Promise.race([ai(text,c.signal),stopped])}
+ catch(err){tag='Basic tip';r=basic(text);
+  status.textContent=err?.code==='rate_limited'?'AI limit reached, so this is a basic built-in tip. Try again later.':err?.code==='stopped'?'This is a basic built-in tip.':'The AI could not be reached, so this is a basic built-in tip. Try again in a minute.'}
+ clearTimeout(slow);now.hidden=true;go.disabled=false;go.textContent=idle;
+ return{r,text,tag};
+}
+const reveal=el=>el.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+$('meal-form').onsubmit=async e=>{
+ e.preventDefault();
+ const got=await run(e.target,'Checking your plate…',async(t,sig)=>checked(await askAI('meal',{meal:t},sig)),t=>basicTip(t,state.setup,state.room,weekStats(state.log,Date.now()).missing));
+ if(!got)return; const{r,text,tag}=got;
+ show(r,text,tag);
+ if(r.kind==='meal'){const{kind,...rest}=r;state.log.push({id:crypto.randomUUID(),at:Date.now(),text,basic:tag!=='AI tip',...rest});setText($('meal'),'');week()}
+ reveal($('result'));
+};
+$('room-form').onsubmit=async e=>{
+ e.preventDefault();
+ const got=await run(e.target,'Looking at your food…',async(t,sig)=>checkedIdea(await askAI('idea',{},sig)),t=>basicIdea(t,state.setup));
+ if(!got)return;
+ showIdea(got.r,got.tag);reveal($('idea'));
+};
+$('log').onclick=e=>{const id=e.target.dataset.del;if(!id)return;removed=state.log.find(m=>m.id===id);state.log=state.log.filter(m=>m.id!==id);save();week();$('undo').hidden=false;$('undo').focus()};
+$('undo').onclick=()=>{state.log.push(removed);removed=null;$('undo').hidden=true;save();week()};
+$('sample').onclick=()=>{
+ if(state.log.some(m=>m.sample))state.log=state.log.filter(m=>!m.sample);
+ else ['Maggi and coffee','Samosa and chai','Rice, dal and sabzi','Maggi with egg','Bread and jam','Maggi and coffee','Curd rice'].forEach((text,i)=>{const{kind,...r}=basicTip(text,{diet:'egg',avoid:''});const at=new Date();at.setDate(at.getDate()-i);at.setHours(0,1,0,0);state.log.push({id:crypto.randomUUID(),at:at.getTime(),text,basic:true,sample:true,...r})});
+ save();week()};
+
+show({kind:'meal',groups:{energy:true,protein:false,fibre:false},gap:'protein',fix:'Add one boiled egg, or a cup of curd.',why:'Maggi fills you up but has little protein, so hunger comes back sooner.',good:'A quick hot meal is still better than skipping dinner.',cost:null},'Maggi and coffee for dinner','Example');
+showIdea({kind:'idea',name:'Egg and onion Maggi',steps:['Boil the Maggi with chopped onion.','Stir in both eggs and cook until set.','Have the banana after.'],why:'The eggs add protein, and the banana adds fibre.',buy:'',cost:null},'Example: Maggi, 2 eggs, onion, banana');
+week();
+}
+</script></body></html>
