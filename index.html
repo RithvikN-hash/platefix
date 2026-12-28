@@ -75,9 +75,20 @@ ul li span{overflow-wrap:anywhere}li button{flex:none}
 <div class="bars" id="bars"></div><ul id="log"></ul>
 <div class="row" style="margin-top:16px"><button id="sample">Show a sample week</button><button id="undo" hidden>Undo delete</button></div>
 </div></section>
-<section class="band white"><div class="in small stack">
+<section class="band white"><div class="in">
+<form id="feedback-form">
+<h2>Help make PlateFix better</h2>
+<p class="lead">What confused you? Was the tip something you would really do? Be honest, it helps.</p>
+<label for="feedback">Your feedback<textarea id="feedback" maxlength="1000" required></textarea></label>
+<input id="website" hidden tabindex="-1" autocomplete="off" aria-label="Leave this empty">
+<div><button class="go">Send feedback</button></div>
+<p class="small">No name or email needed. Only what you type here is sent, so leave out private details.</p>
+<p class="small status" role="status"></p>
+</form>
+</div></section>
+<section class="band"><div class="in small stack">
 <p><b>General food tips, not medical advice.</b> AI can be wrong, so check ingredients yourself if you have an allergy. If you have a health condition, ask a doctor or dietitian.</p>
-<p>Your meals are saved only in this browser. With AI tips, your meal, room list, food setup, the time and a summary of your last 7 days are sent to Google's Gemini AI. Google may use that text to improve its products, so leave out names and private details. If you use the Speak button, your browser turns your speech into text, which may use an online service, and PlateFix keeps only the text.</p>
+<p>Your meals are saved only in this browser. With AI tips, your meal, room list, food setup, the time and a summary of your last 7 days are sent to Google's Gemini AI. Google may use that text to improve its products, so leave out names and private details. If you use the Speak button, your browser turns your speech into text, which may use an online service, and PlateFix keeps only the text. Feedback you send is saved in a private Google Form.</p>
 </div></section>
 </main>
 <script>
@@ -270,6 +281,17 @@ $('room-form').onsubmit=async e=>{
  const got=await run(e.target,'Looking at your food…',async(t,sig)=>checkedIdea(await askAI('idea',{},sig)),t=>basicIdea(t,state.setup));
  if(!got)return;
  showIdea(got.r,got.tag);reveal($('idea'));
+};
+$('feedback-form').onsubmit=async e=>{
+ e.preventDefault();
+ const go=e.target.querySelector('.go'),status=e.target.querySelector('.status'),message=$('feedback').value.trim();
+ if(go.disabled)return; if(!message){status.textContent='Write something first.';return}
+ go.disabled=true;status.textContent='Sending…';
+ let sent=false;
+ try{sent=(await fetch('/api/feedback',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message,website:$('website').value})})).ok}catch{}
+ if(sent)$('feedback').value='';
+ status.textContent=sent?'Thank you. Your feedback was sent.':'That did not send. Your text is still here, so please try again in a minute.';
+ go.disabled=false;
 };
 $('log').onclick=e=>{const id=e.target.dataset.del;if(!id)return;removed=state.log.find(m=>m.id===id);state.log=state.log.filter(m=>m.id!==id);save();week();$('undo').hidden=false;$('undo').focus()};
 $('undo').onclick=()=>{state.log.push(removed);removed=null;$('undo').hidden=true;save();week()};

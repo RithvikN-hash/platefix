@@ -69,6 +69,8 @@ const past=(n)=>Array.from({length:n},(_,i)=>({id:'m'+i,at:Date.now()-1000*(i+1)
  startErr='not-allowed';mic('meal').click();await wait(10);ok('refused hides mic',mic('meal').hidden&&/keep typing/.test(d.querySelector('#meal-form .status').textContent));
  g('sample').click();ok('sample week',/sample/.test(g('week-note').textContent));
  d.querySelector('[data-del]').click();const n=saved().log.length;g('undo').click();ok('delete and undo',saved().log.length===n+1);
+ d=await load({});answer={ok:true};type(d,'feedback',' Too slow ');await send(d,'feedback-form');ok('feedback sent and box cleared',sent.message==='Too slow'&&g('feedback').value===''&&/Thank you/.test(d.querySelector('#feedback-form .status').textContent));
+ d=await load({},false);type(d,'feedback','keep me');await send(d,'feedback-form');ok('failed feedback keeps the text',g('feedback').value==='keep me'&&/did not send/.test(d.querySelector('#feedback-form .status').textContent));
  ok('no sideways scroll',d.documentElement.scrollWidth<=375);
 })().catch(e=>out.push('FAIL crashed: '+e.stack)).finally(()=>{localStorage.removeItem('platefix.v1');document.getElementById('out').textContent=out.join('\n');document.getElementById('sum').textContent=out.filter(x=>x.startsWith('PASS')).length+' of '+out.length+' passed'});
 </script>
